@@ -1,10 +1,10 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đăng ký buổi Zoom miễn phí: AI thực chiến dành cho Phòng mua hàng</title>
-<meta name="description" content="Buổi Zoom miễn phí 120 phút: tự làm bảng so 3 báo giá và giao việc cho AI trong 4 bước.">
+<meta name="description" content="Giúp nhân viên mua hàng biết giao việc cho AI và tự lập bảng so sánh báo giá để báo cáo sếp, không cần giỏi công nghệ.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Đăng ký buổi Zoom miễn phí: AI thực chiến dành cho Phòng mua hàng">
-<meta property="og:description" content="Buổi Zoom miễn phí 120 phút: tự làm bảng so 3 báo giá và giao việc cho AI trong 4 bước.">
+<meta property="og:description" content="Giúp nhân viên mua hàng biết giao việc cho AI và tự lập bảng so sánh báo giá để báo cáo sếp, không cần giỏi công nghệ.">
 <style>
 :root{--navy:#012463;--gold:#F2B84B;--ink:#16233f;--muted:#55637f;--line:#cfd7e6;--bad:#b42318}
 *{box-sizing:border-box}html,body{margin:0}
@@ -12,7 +12,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Ar
 main{max-width:560px;margin:0 auto;padding:0 0 40px}
 header{background:var(--navy);color:#fff;padding:24px 20px;border-radius:0 0 18px 18px}
 h1{margin:0;font-size:22px;line-height:1.3;text-wrap:balance}
-header p{margin:8px 0 0;color:#d5def2}
+#moDau{margin-top:10px;color:#d5def2}#moDau p{margin:0 0 6px}#moDau p.muc{margin:14px 0 6px;color:#fff;font-weight:700}
+#moDau ul{list-style:none;margin:0 0 14px;padding:0}#moDau li{position:relative;padding-left:28px;margin-bottom:6px;color:#fff}#moDau li::before{content:'✅';position:absolute;left:0}
 .card{background:#fff;border-radius:16px;margin:14px;padding:20px 18px}
 .o{border:0;padding:0;margin:0 0 22px;min-width:0}
 .o>label:not(.chon),.o>legend{display:block;font-weight:700;color:var(--navy);margin-bottom:8px;padding:0}
@@ -32,7 +33,7 @@ input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(-
 [hidden]{display:none!important}
 </style></head>
 <body><main>
-<header><h1 id="ten">Đăng ký buổi học miễn phí</h1><p id="moDau" hidden></p></header>
+<header><h1 id="ten">Đăng ký buổi học miễn phí</h1><div id="moDau" hidden></div></header>
 
 <div class="card giua" id="mTai" role="status">Đang mở form…</div>
 
@@ -98,6 +99,13 @@ function baoLoi(ds){
   ['ten','zalo','vai_tro','khung_gio','ghi_hinh'].forEach(k=>{const s=ds.includes(k);$('l_'+k).textContent=s?LOI[k]:'';$('o_'+k).classList.toggle('sai',s);});
   if(ds.length){const o=$('o_'+ds[0]);o.querySelector('input').focus({preventScroll:true});o.scrollIntoView({block:'center'});}
 }
+// Lời mở nhiều dòng: dòng bắt đầu bằng ✅ thành danh sách, dòng kết thúc bằng dấu hai chấm thành tiêu đề nhỏ.
+function veMoDau(s){const h=$('moDau');h.textContent='';let ul=null;
+  (s||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(d=>{
+    if(d.startsWith('✅')){if(!ul){ul=document.createElement('ul');h.append(ul);}
+      const li=document.createElement('li');li.textContent=d.slice(1).trim();ul.append(li);return;}
+    ul=null;const p=document.createElement('p');p.textContent=d;if(d.endsWith(':'))p.className='muc';h.append(p);});
+}
 let daBam=false;
 $('mForm').addEventListener('input',()=>{if(daBam){const con=kiem(docForm());
   ['ten','zalo','vai_tro','khung_gio','ghi_hinh'].forEach(k=>{if(!con.includes(k)){$('l_'+k).textContent='';$('o_'+k).classList.remove('sai');}});}});
@@ -119,7 +127,7 @@ $('mForm').addEventListener('submit',async e=>{
   const {data,error}=await sb.rpc('get_signup_form',{p_form:FORM});
   if(error){window.taiLaiKhiCoMang=true;$('mTai').textContent=window.matKetNoi?loiKetNoi():'Chưa mở được form. Bạn tải lại trang giúp mình.';return;}
   if(!data){man('mDong');return;}
-  $('ten').textContent=data.title;$('moDau').textContent=data.intro;$('moDau').hidden=false;man('mForm');
+  $('ten').textContent=data.title;veMoDau(data.intro);$('moDau').hidden=false;man('mForm');
 })();
 </script>
 </body></html>
