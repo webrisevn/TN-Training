@@ -1,0 +1,125 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng ký buổi Zoom miễn phí: So 3 báo giá với AI</title>
+<meta name="description" content="Buổi Zoom miễn phí 120 phút: tự làm bảng so 3 báo giá và giao việc cho AI trong 4 bước.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Đăng ký buổi Zoom miễn phí: So 3 báo giá với AI">
+<meta property="og:description" content="Buổi Zoom miễn phí 120 phút: tự làm bảng so 3 báo giá và giao việc cho AI trong 4 bước.">
+<style>
+:root{--navy:#012463;--gold:#F2B84B;--ink:#16233f;--muted:#55637f;--line:#cfd7e6;--bad:#b42318}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#eef1f7;color:var(--ink);min-height:100dvh;font-size:16px;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:0 0 40px}
+header{background:var(--navy);color:#fff;padding:24px 20px;border-radius:0 0 18px 18px}
+h1{margin:0;font-size:22px;line-height:1.3;text-wrap:balance}
+header p{margin:8px 0 0;color:#d5def2}
+.card{background:#fff;border-radius:16px;margin:14px;padding:20px 18px}
+.o{border:0;padding:0;margin:0 0 22px;min-width:0}
+.o>label:not(.chon),.o>legend{display:block;font-weight:700;color:var(--navy);margin-bottom:8px;padding:0}
+.goi{font-weight:400;color:var(--muted);font-size:14px}
+input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;color:inherit;background:#fff}
+.chon{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.chon:has(input:checked){border-color:var(--navy);background:#eef3fc}
+.chon input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--navy)}
+.dongy{align-items:flex-start}.dongy input{margin-top:2px}
+:focus-visible{outline:3px solid #6f9bea;outline-offset:2px}
+.loi{color:var(--bad);font-size:14px;margin:6px 0 0}.loi:empty{display:none}.loi+.chon{margin-top:12px}
+.o.sai input[type=text],.o.sai input[type=tel],.o.sai .chon:not(.tuy){border-color:var(--bad)}
+.nut{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--gold);color:var(--navy);font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;cursor:pointer;text-align:center;text-decoration:none;padding:14px}
+.nut:disabled{opacity:.6;cursor:default}
+.bay{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.giua{text-align:center;padding:36px 20px}.giua h2{margin:0 0 8px;color:var(--navy);font-size:20px}.giua p{margin:0 0 18px}.giua p:last-child{margin:0}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header><h1 id="ten">Đăng ký buổi học miễn phí</h1><p id="moDau" hidden></p></header>
+
+<div class="card giua" id="mTai" role="status">Đang mở form…</div>
+
+<div class="card giua" id="mDong" hidden><h2>Form chưa mở nhận đăng ký</h2><p>Đợt này đã đóng hoặc chưa mở. Bạn quay lại sau nhé.</p></div>
+
+<form class="card" id="mForm" novalidate hidden>
+  <div class="o" id="o_ten"><label for="fTen">Họ tên</label>
+    <input type="text" id="fTen" autocomplete="name" maxlength="80" aria-describedby="l_ten"><p class="loi" id="l_ten"></p></div>
+  <div class="o" id="o_zalo"><label for="fZalo">Số Zalo</label>
+    <input type="tel" id="fZalo" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="l_zalo"><p class="loi" id="l_zalo"></p></div>
+  <fieldset class="o" id="o_vai_tro" aria-describedby="l_vai_tro"><legend>Bạn đang là</legend>
+    <label class="chon"><input type="radio" name="vt" value="nv_mua_hang">Nhân viên mua hàng</label>
+    <label class="chon"><input type="radio" name="vt" value="tn_mua_hang">Trưởng nhóm mua hàng</label>
+    <label class="chon"><input type="radio" name="vt" value="phong_khac">Làm phòng ban khác</label>
+    <label class="chon"><input type="radio" name="vt" value="sinh_vien">Sinh viên</label>
+    <label class="chon"><input type="radio" name="vt" value="moi_di_lam">Mới đi làm dưới 1 năm</label>
+    <p class="loi" id="l_vai_tro"></p></fieldset>
+  <fieldset class="o" id="o_khung_gio" aria-describedby="l_khung_gio"><legend>Khung giờ bạn học được <span class="goi">(chọn được nhiều)</span></legend>
+    <label class="chon"><input type="checkbox" name="kg" value="toi_thuong">Tối ngày thường từ 19h30</label>
+    <label class="chon"><input type="checkbox" name="kg" value="sang_t7">Sáng thứ Bảy</label>
+    <label class="chon"><input type="checkbox" name="kg" value="chieu_t7">Chiều thứ Bảy</label>
+    <label class="chon"><input type="checkbox" name="kg" value="chu_nhat">Chủ nhật</label>
+    <p class="loi" id="l_khung_gio"></p></fieldset>
+  <div class="o" id="o_ghi_hinh">
+    <label class="chon dongy"><input type="checkbox" id="fGhi" aria-describedby="l_ghi_hinh"><span>Tôi đồng ý buổi học được ghi hình để Tracy xem lại, video không đăng công khai. <span class="goi">(bắt buộc)</span></span></label>
+    <p class="loi" id="l_ghi_hinh"></p>
+    <label class="chon dongy tuy"><input type="checkbox" id="fTin"><span>Tôi muốn nhận tin về lịch học và khóa học tiếp theo. <span class="goi">(không bắt buộc)</span></span></label></div>
+  <div class="bay" aria-hidden="true"><label>Để trống ô này<input type="text" id="fBay" tabindex="-1" autocomplete="off"></label></div>
+  <button class="nut" id="nutGui">Đăng ký</button>
+  <p class="loi" id="l_chung" role="alert"></p>
+</form>
+
+<div class="card giua" id="mXong" tabindex="-1" hidden><h2 id="xTieuDe">Đăng ký thành công</h2><p id="xLoi"></p>
+  <a class="nut" id="xNhom" target="_blank" rel="noopener" hidden>Vào nhóm Zalo</a></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ket-noi.js"></script>
+<script>
+const SUPABASE_URL="https://cunekfbevuenyxkygvlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_b3yrW3nEzamaw32Zf2PUVg_d_H9J1lX";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchCoBao}});
+kiemKetNoi(SUPABASE_URL,SUPABASE_KEY);
+const FORM=new URL(location.href).searchParams.get('f')||'so-3-bao-gia';
+const $=id=>document.getElementById(id);
+const LOI={
+  ten:'Bạn nhập họ tên giúp mình.',
+  zalo:'Số Zalo cần đủ 10 số, bắt đầu bằng 0.',
+  vai_tro:'Bạn chọn một mục.',
+  khung_gio:'Bạn chọn ít nhất một khung giờ.',
+  ghi_hinh:'Cần đồng ý ghi hình để tham gia buổi học.',
+  qua_tai:'Đang có quá nhiều lượt đăng ký. Bạn thử lại sau ít phút nhé.'
+};
+function man(id){['mTai','mDong','mForm','mXong'].forEach(x=>$(x).hidden=x!==id);}
+function chuanSo(s){let d=s.replace(/\D/g,'');if(d.startsWith('84')&&d.length>=10)d='0'+d.slice(2);return d;}
+function docForm(){return {p_form:FORM,p_name:$('fTen').value.trim(),p_zalo:chuanSo($('fZalo').value),
+  p_role:(document.querySelector('[name=vt]:checked')||{}).value||null,
+  p_slots:[...document.querySelectorAll('[name=kg]:checked')].map(x=>x.value),
+  p_record:$('fGhi').checked,p_news:$('fTin').checked,p_bay:$('fBay').value};}
+function kiem(d){return [d.p_name.length<2&&'ten',!/^0\d{9}$/.test(d.p_zalo)&&'zalo',!d.p_role&&'vai_tro',
+  !d.p_slots.length&&'khung_gio',!d.p_record&&'ghi_hinh'].filter(Boolean);}
+function baoLoi(ds){
+  ['ten','zalo','vai_tro','khung_gio','ghi_hinh'].forEach(k=>{const s=ds.includes(k);$('l_'+k).textContent=s?LOI[k]:'';$('o_'+k).classList.toggle('sai',s);});
+  if(ds.length){const o=$('o_'+ds[0]);o.querySelector('input').focus({preventScroll:true});o.scrollIntoView({block:'center'});}
+}
+let daBam=false;
+$('mForm').addEventListener('input',()=>{if(daBam){const con=kiem(docForm());
+  ['ten','zalo','vai_tro','khung_gio','ghi_hinh'].forEach(k=>{if(!con.includes(k)){$('l_'+k).textContent='';$('o_'+k).classList.remove('sai');}});}});
+$('mForm').addEventListener('submit',async e=>{
+  e.preventDefault();daBam=true;$('l_chung').textContent='';
+  const d=docForm(),thieu=kiem(d);baoLoi(thieu);if(thieu.length)return;
+  const n=$('nutGui');n.disabled=true;n.textContent='Đang gửi…';
+  const {data,error}=await sb.rpc('submit_signup',d);
+  n.disabled=false;n.textContent='Đăng ký';
+  if(error||!data){$('l_chung').textContent=window.matKetNoi?loiKetNoi():'Chưa gửi được đăng ký. Bạn bấm Đăng ký lại giúp mình.';return;}
+  if(data.error==='dong'){man('mDong');return;}
+  if(data.error){if($('o_'+data.error))baoLoi([data.error]);else $('l_chung').textContent=LOI[data.error]||'Chưa gửi được đăng ký. Bạn thử lại giúp mình.';return;}
+  if(data.da_co)$('xTieuDe').textContent='Số Zalo này đã đăng ký rồi';
+  $('xLoi').textContent=data.da_co?'Bạn không cần đăng ký lại. Tracy sẽ nhắn lịch qua Zalo khi đủ người.':data.thanks;
+  if(/^https:\/\/zalo\.me\//.test(data.zalo_group||'')){$('xNhom').href=data.zalo_group;$('xNhom').hidden=false;}
+  $('moDau').hidden=true;man('mXong');$('mXong').focus({preventScroll:true});scrollTo(0,0);
+});
+(async()=>{
+  const {data,error}=await sb.rpc('get_signup_form',{p_form:FORM});
+  if(error){window.taiLaiKhiCoMang=true;$('mTai').textContent=window.matKetNoi?loiKetNoi():'Chưa mở được form. Bạn tải lại trang giúp mình.';return;}
+  if(!data){man('mDong');return;}
+  $('ten').textContent=data.title;$('moDau').textContent=data.intro;$('moDau').hidden=false;man('mForm');
+})();
+</script>
+</body></html>
