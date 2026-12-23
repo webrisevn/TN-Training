@@ -30,6 +30,7 @@ input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(-
 .nut:disabled{opacity:.6;cursor:default}
 .bay{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .giua{text-align:center;padding:36px 20px}.giua h2{margin:0 0 8px;color:var(--navy);font-size:20px}.giua p{margin:0 0 18px}.giua p:last-child{margin:0}
+#xQR{display:none}#xAnh{image-rendering:pixelated}@media(min-width:700px){#xQR{display:block;margin-top:22px}#xQR p{margin:0 0 10px}}
 [hidden]{display:none!important}
 </style></head>
 <body><main>
@@ -67,7 +68,8 @@ input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(-
 </form>
 
 <div class="card giua" id="mXong" tabindex="-1" hidden><h2 id="xTieuDe">Đăng ký thành công</h2><p id="xLoi"></p>
-  <a class="nut" id="xNhom" target="_blank" rel="noopener" hidden>Vào nhóm Zalo</a></div>
+  <a class="nut" id="xNhom" target="_blank" rel="noopener" hidden>Vào nhóm Zalo</a>
+  <div id="xQR" hidden><p>Hoặc mở Zalo trên điện thoại và quét mã này:</p><img id="xAnh" alt="Mã QR vào nhóm Zalo" width="200" height="200"></div></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -106,6 +108,11 @@ function veMoDau(s){const h=$('moDau');h.textContent='';let ul=null;
       const li=document.createElement('li');li.textContent=d.slice(1).trim();ul.append(li);return;}
     ul=null;const p=document.createElement('p');p.textContent=d;if(d.endsWith(':'))p.className='muc';h.append(p);});
 }
+// Mã QR chỉ hiện trên màn rộng; không tải được thư viện thì vẫn còn nút bấm.
+function veQR(link){if(!matchMedia('(min-width:700px)').matches)return;
+  const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  t.onload=()=>{const m=qrcode(0,'M');m.addData(link);m.make();$('xAnh').src=m.createDataURL(6,24);$('xQR').hidden=false;};
+  document.head.append(t);}
 let daBam=false;
 $('mForm').addEventListener('input',()=>{if(daBam){const con=kiem(docForm());
   ['ten','zalo','vai_tro','khung_gio','ghi_hinh'].forEach(k=>{if(!con.includes(k)){$('l_'+k).textContent='';$('o_'+k).classList.remove('sai');}});}});
@@ -120,7 +127,7 @@ $('mForm').addEventListener('submit',async e=>{
   if(data.error){if($('o_'+data.error))baoLoi([data.error]);else $('l_chung').textContent=LOI[data.error]||'Chưa gửi được đăng ký. Bạn thử lại giúp mình.';return;}
   if(data.da_co)$('xTieuDe').textContent='Số Zalo này đã đăng ký rồi';
   $('xLoi').textContent=data.da_co?'Bạn không cần đăng ký lại. Tracy sẽ nhắn lịch qua Zalo khi đủ người.':data.thanks;
-  if(/^https:\/\/zalo\.me\//.test(data.zalo_group||'')){$('xNhom').href=data.zalo_group;$('xNhom').hidden=false;}
+  if(/^https:\/\/zalo\.me\//.test(data.zalo_group||'')){$('xNhom').href=data.zalo_group;$('xNhom').hidden=false;veQR(data.zalo_group);}
   $('moDau').hidden=true;man('mXong');$('mXong').focus({preventScroll:true});scrollTo(0,0);
 });
 (async()=>{
