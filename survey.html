@@ -68,10 +68,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Ar
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ket-noi.js"></script>
 <script>
 const SUPABASE_URL="https://cunekfbevuenyxkygvlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_b3yrW3nEzamaw32Zf2PUVg_d_H9J1lX";
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchCoBao}});
+if(window.kiemKetNoi)kiemKetNoi(SUPABASE_URL,SUPABASE_KEY);
 const LIKERT=['Rất không đồng ý','Không đồng ý','Trung lập','Đồng ý','Rất đồng ý'];
 var SURVEY=null, ANS={};
 function slug(){const u=new URL(location.href);return u.searchParams.get('s')||u.searchParams.get('slug')||'';}
@@ -80,6 +82,7 @@ function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){retu
 async function boot(){
   var sl=slug(); if(!sl){show('scr-nofound');return;}
   var r=await sb.rpc('get_survey_public',{p_qr:sl});
+  if(r.error&&window.matKetNoi){window.taiLaiKhiCoMang=true;return;}
   if(r.error||!r.data){show('scr-nofound');return;}
   SURVEY=r.data;
   document.getElementById('sTitle').textContent=SURVEY.title||'Khảo sát';
