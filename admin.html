@@ -2913,7 +2913,7 @@ function exportLearners(){
   dlCSV(lines,'DanhSach_HocVien');
 }
 /* ---------- ĐĂNG KÝ HỌC (Phase 10): mỗi đợt một dòng, các đợt dùng chung một đường dẫn ---------- */
-const DK_VAITRO={nv_mua_hang:'Nhân viên mua hàng',tn_mua_hang:'Trưởng nhóm mua hàng',phong_khac:'Làm phòng ban khác',sinh_vien:'Sinh viên',moi_di_lam:'Mới đi làm dưới 1 năm'};
+const DK_VAITRO={nv_mua_hang:'Nhân viên mua hàng',tn_mua_hang:'Trưởng nhóm mua hàng',phong_khac:'Làm phòng ban khác',sinh_vien:'Sinh viên',moi_di_lam:'Mới đi làm, chưa làm mua hàng'};
 const DK_GIO={toi_thuong:'Tối ngày thường từ 19h30',sang_t7:'Sáng thứ Bảy',chieu_t7:'Chiều thứ Bảy',chu_nhat:'Chủ nhật'};
 const DK_TT={draft:['Nháp','st-draft'],open:['Đang mở','st-published'],closed:['Đã đóng','st-closed']};
 const dkMuaHang=x=>x.role==='nv_mua_hang'||x.role==='tn_mua_hang';

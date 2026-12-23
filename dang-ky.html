@@ -50,7 +50,7 @@ input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(-
     <label class="chon"><input type="radio" name="vt" value="tn_mua_hang">Trưởng nhóm mua hàng</label>
     <label class="chon"><input type="radio" name="vt" value="phong_khac">Làm phòng ban khác</label>
     <label class="chon"><input type="radio" name="vt" value="sinh_vien">Sinh viên</label>
-    <label class="chon"><input type="radio" name="vt" value="moi_di_lam">Mới đi làm dưới 1 năm</label>
+    <label class="chon"><input type="radio" name="vt" value="moi_di_lam">Mới đi làm, chưa làm mua hàng</label>
     <p class="loi" id="l_vai_tro"></p></fieldset>
   <fieldset class="o" id="o_khung_gio" aria-describedby="l_khung_gio"><legend>Khung giờ bạn học được <span class="goi">(chọn được nhiều)</span></legend>
     <label class="chon"><input type="checkbox" name="kg" value="toi_thuong">Tối ngày thường từ 19h30</label>
@@ -59,9 +59,9 @@ input[type=text],input[type=tel]{width:100%;height:50px;border:1.5px solid var(-
     <label class="chon"><input type="checkbox" name="kg" value="chu_nhat">Chủ nhật</label>
     <p class="loi" id="l_khung_gio"></p></fieldset>
   <div class="o" id="o_ghi_hinh">
-    <label class="chon dongy"><input type="checkbox" id="fGhi" aria-describedby="l_ghi_hinh"><span>Tôi đồng ý buổi học được ghi hình để Tracy xem lại, video không đăng công khai. <span class="goi">(bắt buộc)</span></span></label>
+    <label class="chon dongy"><input type="checkbox" id="fGhi" aria-describedby="l_ghi_hinh"><span>Tôi đồng ý buổi học được ghi hình để Tracy xem lại và cải tiến bài dạy; video không đăng công khai khi chưa hỏi lại tôi. <span class="goi">(bắt buộc)</span></span></label>
     <p class="loi" id="l_ghi_hinh"></p>
-    <label class="chon dongy tuy"><input type="checkbox" id="fTin"><span>Tôi muốn nhận tin về lịch học và khóa học tiếp theo. <span class="goi">(không bắt buộc)</span></span></label></div>
+    <label class="chon dongy tuy"><input type="checkbox" id="fTin"><span>Tôi muốn nhận tin về khóa học tiếp theo. <span class="goi">(không bắt buộc)</span></span></label></div>
   <div class="bay" aria-hidden="true"><label>Để trống ô này<input type="text" id="fBay" tabindex="-1" autocomplete="off"></label></div>
   <button class="nut" id="nutGui">Đăng ký</button>
   <p class="loi" id="l_chung" role="alert"></p>
