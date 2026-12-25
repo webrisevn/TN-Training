@@ -2917,13 +2917,13 @@ const DK_VAITRO={nv_mua_hang:'Nhân viên mua hàng',tn_mua_hang:'Trưởng nhó
 const DK_GIO={toi_thuong:'Tối ngày thường từ 19h30',sang_t7:'Sáng thứ Bảy',chieu_t7:'Chiều thứ Bảy',chu_nhat:'Chủ nhật'};
 const DK_TT={draft:['Nháp','st-draft'],open:['Đang mở','st-published'],closed:['Đã đóng','st-closed']};
 const dkMuaHang=x=>x.role==='nv_mua_hang'||x.role==='tn_mua_hang';
-let DK_DOT=[],DK_DS=[];
+let DK_DOT=[],DK_DS=[],DK_PH=[];
 function dkURL(b){return location.origin+'/dang-ky.html?f='+b.form_slug;}
-async function dkTaiHet(){
+async function dkTaiHet(bang){
   /* Supabase trả tối đa 1.000 dòng mỗi lượt, nên phải lấy theo trang để đếm không thiếu. */
   var het=[];
   for(var i=0;;i+=1000){
-    var r=await sb.from('signups').select('*').order('created_at').order('id').range(i,i+999);
+    var r=await sb.from(bang||'signups').select('*').order('created_at').order('id').range(i,i+999);
     if(r.error)return r;
     het=het.concat(r.data); if(r.data.length<1000)return {data:het};
   }
@@ -2943,6 +2943,7 @@ async function renderSignups(){
       +(d.status==='open'?'<button class="btn btn-ghost btn-sm" onclick="dkDong(\''+d.id+'\')">Đóng</button>':'<button class="btn btn-gold btn-sm" onclick="dkMo(\''+d.id+'\')">Mở</button>')
       +'<button class="btn btn-navy btn-sm" onclick="dkXem(\''+d.id+'\')">Danh sách</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dkXuat(\''+d.id+'\')">⬇️ Excel</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="dkPhieu(\''+d.id+'\')">Phiếu</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dkQR(\''+d.id+'\')">Link &amp; QR</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dkSua(\''+d.id+'\')">Sửa</button>'
       +'<button class="btn btn-ghost btn-sm" onclick="dkDotMoi(\''+d.id+'\')">＋ Đợt mới</button></td></tr>';
@@ -3016,6 +3017,99 @@ function dkQR(id){
    +'<div class="linkbox"><input class="input" id="dkUrl" value="'+esc(url)+'" readonly/><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'dkUrl\').value);toast(\'Đã copy link\')">Copy</button></div>'
    +'<div class="note">Đường dẫn này dùng chung cho mọi đợt và luôn ghi vào đợt đang mở.</div></div>');
   var cv=qrCanvas(url,240);cv.style.width='240px';cv.style.height='240px';document.getElementById('dkQrHolder').appendChild(cv);
+}
+/* ---------- PHIẾU ĐẦU VÀO, PHIẾU RA CỬA (Phase 11): ghép với đăng ký theo số Zalo ---------- */
+const PH_VIEC={bao_gia:'Hỏi giá, so báo giá, viết tờ trình',don_hang:'Theo dõi đơn hàng, biết sớm đơn sắp trễ',bao_cao:'Báo cáo tuần một trang',cham_ncc:'Chấm điểm nhà cung cấp'};
+const PH_THANG={1:'1',2:'2',3:'3',4:'4',5:'5'};
+const PH={
+  'dau-vao':{ten:'Phiếu đầu vào',cot:'entry_open',cau:{
+    muc_dung:['Mức dùng AI',{hang_ngay:'Hằng ngày',hang_tuan:'Hằng tuần',thinh_thoang:'Thỉnh thoảng',chua_dung:'Chưa dùng'}],
+    cach_so:['Cách so báo giá',{excel:'Tự lập Excel',ai:'Nhờ AI',phan_mem:'Phần mềm của công ty',chua_lam:'Chưa làm việc này'}],
+    thoi_gian:['Thời gian so 3 báo giá',{duoi_30:'Dưới 30 phút','30_60':'30–60 phút','1_2_gio':'1–2 giờ',tren_2_gio:'Trên 2 giờ',chua_ro:'Chưa rõ'}],
+    dung_so_lieu:['Dùng số liệu để ra quyết định (1–5)',PH_THANG],
+    kiem_tin_cay:['Biết kiểm tra độ tin cậy (1–5)',PH_THANG]}},
+  'ra-cua':{ten:'Phiếu ra cửa',cot:'exit_open',cau:{
+    viec_1:['Việc muốn làm tiếp nhất',PH_VIEC],
+    viec_2:['Việc muốn làm tiếp sau đó',PH_VIEC]}}
+};
+/* Số câu theo phiếu học viên thấy; mã cau_1, cau_3, cau_5 theo số câu trong giáo án. */
+const PH_CAU={cau_1:'Câu 1 · Vì sao chưa chọn B',cau_3:'Câu 2 · Làm gì với báo giá C',cau_5:'Câu 3 · Ai quyết định'};
+function phURL(d,k){return location.origin+'/phieu.html?p='+k+(d.form_slug==='so-3-bao-gia'?'':'&f='+d.form_slug);}
+/* Người trả lời phiếu: ưu tiên đăng ký cùng đợt, không có thì lấy đợt gần nhất của cùng buổi học. */
+function phNguoi(d,zalo){
+  var dot={}; DK_DOT.forEach(function(x){if(x.form_slug===d.form_slug)dot[x.id]=x.batch_no;});
+  return DK_DS.filter(function(x){return x.zalo===zalo&&dot[x.batch_id];}).sort(function(a,b){return (b.batch_id===d.id)-(a.batch_id===d.id)||dot[b.batch_id]-dot[a.batch_id];})[0];
+}
+function phDong(d,k){return DK_PH.filter(function(x){return x.batch_id===d.id&&x.kind===k;}).map(function(x){var n=phNguoi(d,x.zalo);return Object.assign({nguoi:n,mua:!!n&&dkMuaHang(n)},x);});}
+/* Bảng tổng hợp: mỗi dòng [nhóm, mục, tất cả, đang làm mua hàng]. Dùng chung cho màn hình và Excel. */
+function phTong(d,k){
+  var ds=phDong(d,k), mua=ds.filter(function(x){return x.mua;}), rows=[];
+  var them=function(nhom,muc,f){rows.push([nhom,muc,ds.filter(f).length,mua.filter(f).length]);};
+  them('Số phiếu','Đã nộp',function(){return true;});
+  if(k==='ra-cua'){
+    them('Bảng so sánh tự chấm','Đạt từ 8/10',function(x){return x.answers.diem_bang>=8;});
+    Object.keys(PH_CAU).forEach(function(c){them('Trả lời đúng',PH_CAU[c],function(x){return x.correct.indexOf(c)>=0;});});
+  }
+  Object.keys(PH[k].cau).forEach(function(c){var q=PH[k].cau[c];Object.keys(q[1]).forEach(function(v){them(q[0],q[1][v],function(x){return String(x.answers[c])===v;});});});
+  if(k==='ra-cua'){
+    Object.keys(PH_VIEC).forEach(function(v){them('Tổng hai lựa chọn',PH_VIEC[v],function(x){return x.answers.viec_1===v||x.answers.viec_2===v;});});
+    them('Liên hệ','Đồng ý liên hệ về khóa tiếp theo',function(x){return x.consent_contact;});
+  }
+  return rows;
+}
+async function dkPhieu(id,lk){
+  var r=await dkTaiHet('sheet_answers'); if(r.error)return toast('Chưa tải được phiếu: '+r.error.message);
+  DK_PH=r.data; phVe(id,lk||'dau-vao');
+}
+function phVe(id,k){
+  var d=dkDot(id), p=PH[k], mo=d[p.cot], url=phURL(d,k), ds=phDong(d,k), la=ds.filter(function(x){return !x.nguoi;}).length, truoc='';
+  modal('<button class="x" onclick="closeModal()">×</button><h3>Phiếu — '+esc(d.title)+' · đợt '+d.batch_no+'</h3>'
+   +'<div style="display:flex;gap:8px;margin-bottom:12px">'+Object.keys(PH).map(function(x){return '<button class="btn '+(x===k?'btn-navy':'btn-ghost')+' btn-sm" onclick="phVe(\''+id+'\',\''+x+'\')">'+PH[x].ten+'</button>';}).join('')+'</div>'
+   +'<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><div id="phQr"></div><div style="flex:1;min-width:220px">'
+   +'<p style="margin:0 0 8px"><span class="tag '+(mo?'st-published':'st-closed')+'">'+(mo?'Đang mở':'Chưa mở')+'</span> '
+   +(mo?'<button class="btn btn-ghost btn-sm" onclick="phMo(\''+id+'\',\''+k+'\',false)">Đóng phiếu</button>':'<button class="btn btn-gold btn-sm" onclick="phMo(\''+id+'\',\''+k+'\',true)">Mở phiếu</button>')
+   +' <button class="btn btn-ghost btn-sm" onclick="phXuat(\''+id+'\')">⬇️ Excel cả hai phiếu</button></p>'
+   +'<div class="linkbox"><input class="input" id="phUrl" value="'+esc(url)+'" readonly/><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'phUrl\').value);toast(\'Đã copy link\')">Copy</button></div>'
+   +'<div class="note">Đường dẫn và mã QR giữ nguyên cho mọi đợt, phiếu ghi vào đợt đang mở.</div></div></div>'
+   +(la?'<p style="font-size:13.5px"><b>'+la+' phiếu</b> có số Zalo không khớp form đăng ký, chỉ tính vào cột Tất cả.</p>':'')
+   +(ds.length?'<div style="overflow:auto;max-height:45vh"><table id="phTong"><thead><tr><th></th><th>Tất cả</th><th>Đang làm mua hàng</th></tr></thead><tbody>'
+     +phTong(d,k).map(function(x){var dau=x[0]===truoc?'':'<tr><td colspan="3"><b>'+esc(x[0])+'</b></td></tr>';truoc=x[0];return dau+'<tr><td>'+esc(x[1])+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td></tr>';}).join('')+'</tbody></table>'
+     +'<table style="margin-top:16px"><thead><tr><th>Họ tên</th><th>Zalo</th><th>Lúc nộp</th><th></th></tr></thead><tbody>'
+     +ds.map(function(x){return '<tr><td>'+(x.nguoi?esc(x.nguoi.full_name):'Không khớp đăng ký')+'</td><td>'+esc(x.zalo)+'</td><td>'+new Date(x.created_at).toLocaleString('vi-VN')+'</td><td><button class="btn btn-danger btn-sm" onclick="phXoa(\''+x.id+'\',\''+id+'\',\''+k+'\')">Xóa</button></td></tr>';}).join('')+'</tbody></table></div>'
+     :'<div class="empty">Chưa có phiếu nào.</div>'),true);
+  var cv=qrCanvas(url,150);cv.style.width='150px';cv.style.height='150px';document.getElementById('phQr').appendChild(cv);
+}
+async function phMo(id,k,mo){
+  var d=dkDot(id), cot=PH[k].cot, cu=DK_DOT.find(function(x){return x.form_slug===d.form_slug&&x[cot]&&x.id!==id;}), r;
+  if(mo&&cu&&!confirm(PH[k].ten+' của đợt '+cu.batch_no+' đang mở và sẽ đóng lại. Tiếp tục?'))return;
+  if(mo)r=await sb.rpc('open_sheet',{p_id:id,p_kind:k});
+  else{var up={};up[cot]=false;r=await sb.from('signup_batches').update(up).eq('id',id);}
+  if(r.error)return toast('Lỗi: '+r.error.message);
+  await renderSignups(); await dkPhieu(id,k); toast(mo?'Đã mở phiếu':'Đã đóng phiếu');
+}
+async function phXoa(pid,id,k){
+  var x=DK_PH.find(function(y){return y.id===pid;});
+  if(!confirm('Xóa phiếu của số '+x.zalo+'? Không lấy lại được.'))return;
+  var r=await sb.from('sheet_answers').delete().eq('id',pid); if(r.error)return toast('Lỗi: '+r.error.message);
+  await dkPhieu(id,k); toast('Đã xóa');
+}
+function phXuat(id){
+  var d=dkDot(id), wb=XLSX.utils.book_new(), co=function(b){return b?'Có':'Không';};
+  if(!DK_PH.some(function(x){return x.batch_id===id;}))return toast('Đợt này chưa có phiếu nào');
+  var tong=[['Phiếu','Nhóm','Mục','Tất cả','Đang làm mua hàng']];
+  Object.keys(PH).forEach(function(k){phTong(d,k).forEach(function(x){tong.push([PH[k].ten].concat(x));});});
+  var them=function(rows,rong,ten){var ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rong.map(function(w){return {wch:w};});XLSX.utils.book_append_sheet(wb,ws,ten);};
+  them(tong,[16,36,42,10,20],'Tổng hợp');
+  Object.keys(PH).forEach(function(k){
+    var cau=PH[k].cau, ks=Object.keys(cau), ra=k==='ra-cua';
+    var dau=['STT','Số Zalo','Họ tên','Đang là','Đang làm mua hàng'].concat(ra?[PH_CAU.cau_1,'Câu 1 đúng',PH_CAU.cau_3,'Câu 2 đúng',PH_CAU.cau_5,'Câu 3 đúng','Số câu đúng','Điểm bảng tự chấm']:[],ks.map(function(c){return cau[c][0];}),ra?['Việc khác muốn học','Đồng ý liên hệ']:[],['Nộp lúc']);
+    them([dau].concat(phDong(d,k).map(function(x,i){var a=x.answers;
+      return [i+1,x.zalo,x.nguoi?x.nguoi.full_name:'Không khớp đăng ký',x.nguoi?DK_VAITRO[x.nguoi.role]:'',x.nguoi?co(x.mua):'']
+        .concat(ra?[a.cau_1,co(x.correct.indexOf('cau_1')>=0),a.cau_3,co(x.correct.indexOf('cau_3')>=0),a.cau_5,co(x.correct.indexOf('cau_5')>=0),x.correct.length,a.diem_bang]:[],
+          ks.map(function(c){return typeof a[c]==='number'?a[c]:cau[c][1][a[c]];}),ra?[a.viec_khac,co(x.consent_contact)]:[],[new Date(x.created_at).toLocaleString('vi-VN')]);})),
+      dau.map(function(t){return Math.max(12,Math.min(40,t.length+2));}),PH[k].ten);
+  });
+  XLSX.writeFile(wb,'Phieu_'+d.form_slug+'_dot'+d.batch_no+'.xlsx');
 }
 function dlCSV(lines,name){const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.csv';a.click();}
 </script>

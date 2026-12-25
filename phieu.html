@@ -1,0 +1,133 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phiếu buổi học: AI thực chiến dành cho Phòng mua hàng</title>
+<style>
+:root{--navy:#012463;--gold:#F2B84B;--ink:#16233f;--muted:#55637f;--line:#cfd7e6;--bad:#b42318}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#eef1f7;color:var(--ink);min-height:100dvh;font-size:16px;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:0 0 40px}
+header{background:var(--navy);color:#fff;padding:24px 20px;border-radius:0 0 18px 18px}
+h1{margin:0;font-size:22px;line-height:1.3;text-wrap:balance}
+header p{margin:8px 0 0;color:#d5def2}
+.card{background:#fff;border-radius:16px;margin:14px;padding:20px 18px}
+.o{border:0;padding:0;margin:0 0 22px;min-width:0}
+.o>label:not(.chon),.o>legend{display:block;font-weight:700;color:var(--navy);margin-bottom:8px;padding:0}
+.goi{font-weight:400;color:var(--muted);font-size:14px}
+input[type=text],input[type=tel],textarea{width:100%;height:50px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;color:inherit;background:#fff}
+.chon{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.chon:has(input:checked){border-color:var(--navy);background:#eef3fc}
+.chon input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--navy)}
+.dongy{align-items:flex-start}.dongy input{margin-top:2px}
+:focus-visible{outline:3px solid #6f9bea;outline-offset:2px}
+.loi{color:var(--bad);font-size:14px;margin:6px 0 0}.loi:empty{display:none}.loi+.chon{margin-top:12px}
+.o.sai input[type=text],.o.sai input[type=tel],.o.sai .chon:not(.tuy){border-color:var(--bad)}
+.nut{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--gold);color:var(--navy);font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;cursor:pointer;text-align:center;text-decoration:none;padding:14px}
+.nut:disabled{opacity:.6;cursor:default}
+.bay{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.giua{text-align:center;padding:36px 20px}.giua h2{margin:0 0 8px;color:var(--navy);font-size:20px}.giua p{margin:0 0 18px}.giua p:last-child{margin:0}
+[hidden]{display:none!important}
+.khoa{opacity:.45;cursor:default}
+.thang{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.thang .chon{flex-direction:column;justify-content:center;gap:4px;padding:8px 0;margin:0;font-weight:700}
+.nhan{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--muted);margin-top:6px}.nhan span:last-child{text-align:right}
+textarea{height:auto;min-height:76px;padding:11px 14px;resize:vertical}
+input.ngan{max-width:120px}
+</style></head>
+<body><main>
+<header><h1 id="ten">Phiếu buổi học</h1><p id="buoi" hidden></p></header>
+<div class="card giua" id="mTai" role="status">Đang mở phiếu…</div>
+<div class="card giua" id="mDong" hidden><h2>Phiếu chưa mở</h2><p>Bạn đợi Tracy báo rồi mở lại đường dẫn này nhé.</p></div>
+<form class="card" id="mForm" novalidate hidden>
+  <div id="cauHoi"></div>
+  <div class="bay" aria-hidden="true"><label>Để trống ô này<input type="text" id="fBay" tabindex="-1" autocomplete="off"></label></div>
+  <button class="nut" id="nutGui">Gửi</button>
+  <p class="loi" id="l_chung" role="alert"></p>
+</form>
+<div class="card giua" id="mXong" tabindex="-1" hidden><h2 id="xTieuDe">Đã nhận phiếu</h2><p>Cảm ơn bạn.</p></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ket-noi.js"></script>
+<script>
+const SUPABASE_URL="https://cunekfbevuenyxkygvlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_b3yrW3nEzamaw32Zf2PUVg_d_H9J1lX";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchCoBao}});
+kiemKetNoi(SUPABASE_URL,SUPABASE_KEY);
+const thamSo=new URL(location.href).searchParams;
+const FORM=thamSo.get('f')||'so-3-bao-gia', LOAI=thamSo.get('p')==='ra-cua'?'ra-cua':'dau-vao';
+const $=id=>document.getElementById(id);
+const VIEC=[['bao_gia','Hỏi giá, so báo giá, viết tờ trình'],['don_hang','Theo dõi đơn hàng, biết sớm đơn sắp trễ'],['bao_cao','Báo cáo tuần một trang'],['cham_ncc','Chấm điểm nhà cung cấp']];
+const THANG=['rất không đúng','rất đúng'];
+/* Câu chữ lấy nguyên văn giáo án mục 7b và 8. Đáp án không nằm ở đây, máy chủ chấm khi nhận phiếu. */
+const PHIEU={
+ 'dau-vao':{ten:'Phiếu đầu vào',cau:[
+  {k:'muc_dung',hoi:'Hiện bạn dùng công cụ AI trong công việc ở mức nào?',chon:[['hang_ngay','Hằng ngày'],['hang_tuan','Hằng tuần'],['thinh_thoang','Thỉnh thoảng'],['chua_dung','Chưa dùng']]},
+  {k:'cach_so',hoi:'Hiện bạn so sánh báo giá bằng cách nào?',chon:[['excel','Tự lập Excel'],['ai','Nhờ AI'],['phan_mem','Phần mềm của công ty'],['chua_lam','Chưa làm việc này']]},
+  {k:'thoi_gian',hoi:'Một lần so 3 báo giá thường mất bao lâu?',chon:[['duoi_30','Dưới 30 phút'],['30_60','30–60 phút'],['1_2_gio','1–2 giờ'],['tren_2_gio','Trên 2 giờ'],['chua_ro','Chưa rõ']]},
+  {k:'dung_so_lieu',hoi:'Tôi thường dùng dữ liệu, số liệu để ra quyết định trong công việc.',thang:THANG},
+  {k:'kiem_tin_cay',hoi:'Tôi biết cách kiểm tra độ tin cậy của thông tin, dữ liệu.',thang:THANG}]},
+ 'ra-cua':{ten:'Phiếu ra cửa',cau:[
+  {k:'cau_1',hoi:'Báo giá B có tổng thấp nhất trong hai báo giá A và B. Vì sao chưa nên chọn ngay?',chu:['Vì B là nhà cung cấp mới, chưa từng hợp tác với công ty','Vì B giao 10 ngày, chậm hơn yêu cầu 7 ngày','Vì giá thấp nhất thường là giá chưa có thuế','Vì tổng thấp nhất luôn đi kèm chất lượng kém']},
+  {k:'cau_3',hoi:'Với báo giá C, việc nên làm là gì?',chu:['Tính 10.700 × 1.000 rồi so như hai bên còn lại','Loại C ngay vì đơn giá cao hơn B','Hỏi C có nhận 1.000 thùng và giá bao nhiêu','Đặt luôn 2.000 thùng cho đủ số lượng tối thiểu']},
+  {k:'cau_5',hoi:'Ai quyết định chọn nhà cung cấp?',chu:['AI, vì nó tính rất nhanh và không bị cảm tính chi phối','Nhà cung cấp có tổng giá thấp nhất','Người có quyền duyệt, sau khi người mua kiểm số','Bộ phận kế toán của công ty']},
+  {k:'diem_bang',hoi:'Điểm bảng so sánh bạn tự chấm (0–10)',so:true},
+  {k:'viec_1',hoi:'Bạn muốn làm việc nào tiếp nhất?',goi:'(chọn 1)',chon:VIEC},
+  {k:'viec_2',hoi:'Việc bạn muốn làm tiếp sau đó?',goi:'(chọn một việc khác)',chon:VIEC},
+  {k:'viec_khac',hoi:'Việc khác bạn muốn học',goi:'(không bắt buộc)',dai:true},
+  {k:'lien_he',tich:'Tôi đồng ý để Tracy liên hệ về khóa học tiếp theo.',goi:'(không bắt buộc)'}]}
+};
+const P=PHIEU[LOAI], BB=['zalo'].concat(P.cau.filter(c=>c.chon||c.chu||c.thang||c.so).map(c=>c.k));
+const LOI={zalo:'Số Zalo cần đủ 10 số, bắt đầu bằng 0.',diem_bang:'Bạn nhập một số nguyên từ 0 đến 10.',viec_2:'Bạn chọn một việc khác với câu trên.',
+  qua_tai:'Đang có quá nhiều người gửi cùng lúc. Bạn thử lại sau ít phút nhé.'};
+const loiCua=k=>LOI[k]||'Bạn chọn một mục.';
+
+function veCau(c,i){
+  const goi=c.goi?' <span class="goi">'+c.goi+'</span>':'', loi='<p class="loi" id="l_'+c.k+'"></p>', so=i+'. ';
+  const o=(v,t)=>'<label class="chon"><input type="radio" name="'+c.k+'" value="'+v+'"><span>'+t+'</span></label>';
+  if(c.tich)return '<div class="o"><label class="chon dongy"><input type="checkbox" id="f_'+c.k+'"><span>'+c.tich+goi+'</span></label></div>';
+  if(c.so)return '<div class="o" id="o_'+c.k+'"><label for="f_'+c.k+'">'+so+c.hoi+'</label><input class="ngan" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="f_'+c.k+'" aria-describedby="l_'+c.k+'">'+loi+'</div>';
+  if(c.dai)return '<div class="o" id="o_'+c.k+'"><label for="f_'+c.k+'">'+c.hoi+goi+'</label><textarea id="f_'+c.k+'" maxlength="200" rows="2"></textarea></div>';
+  const than=c.thang?'<div class="thang">'+[1,2,3,4,5].map(n=>o(n,n)).join('')+'</div><div class="nhan"><span>1: '+c.thang[0]+'</span><span>5: '+c.thang[1]+'</span></div>'
+    :c.chu?c.chu.map((t,j)=>o('ABCD'[j],'ABCD'[j]+'. '+t)).join(''):c.chon.map(x=>o(x[0],x[1])).join('');
+  return '<fieldset class="o" id="o_'+c.k+'" aria-describedby="l_'+c.k+'"><legend>'+so+c.hoi+goi+'</legend>'+than+loi+'</fieldset>';
+}
+$('ten').textContent=P.ten;document.title=P.ten+': AI thực chiến dành cho Phòng mua hàng';
+$('cauHoi').innerHTML='<div class="o" id="o_zalo"><label for="f_zalo">Số Zalo <span class="goi">(số bạn đã dùng khi đăng ký)</span></label><input type="tel" id="f_zalo" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="l_zalo"><p class="loi" id="l_zalo"></p></div>'
+  +P.cau.map((c,i)=>veCau(c,i+1)).join('');
+
+function man(id){['mTai','mDong','mForm','mXong'].forEach(x=>$(x).hidden=x!==id);}
+function chuanSo(s){let d=s.replace(/\D/g,'');if(d.startsWith('84')&&d.length>=10)d='0'+d.slice(2);return d;}
+function doc(){const a={};P.cau.forEach(c=>{const f=$('f_'+c.k);
+  a[c.k]=c.tich?f.checked:f?f.value.trim():(document.querySelector('[name="'+c.k+'"]:checked')||{}).value||'';});
+  return {zalo:chuanSo($('f_zalo').value),a};}
+function kiem(d){return BB.filter(k=>k==='zalo'?!/^0\d{9}$/.test(d.zalo):k==='diem_bang'?!/^(\d|10)$/.test(d.a[k]):!d.a[k]);}
+function danhDau(k,sai){$('l_'+k).textContent=sai?loiCua(k):'';$('o_'+k).classList.toggle('sai',sai);}
+function baoLoi(ds){BB.forEach(k=>danhDau(k,ds.includes(k)));
+  if(ds.length){const o=$('o_'+ds[0]);o.querySelector('input:not(:disabled)').focus({preventScroll:true});o.scrollIntoView({block:'center'});}}
+let daBam=false;
+$('mForm').addEventListener('input',e=>{
+  /* Việc đã chọn ở câu trên thì không chọn lại được ở câu dưới. */
+  if(e.target.name==='viec_1')document.querySelectorAll('[name=viec_2]').forEach(x=>{x.disabled=x.value===e.target.value;if(x.disabled)x.checked=false;x.parentNode.classList.toggle('khoa',x.disabled);});
+  if(daBam){const con=kiem(doc());BB.forEach(k=>{if(!con.includes(k))danhDau(k,false);});}
+});
+$('mForm').addEventListener('submit',async e=>{
+  e.preventDefault();daBam=true;$('l_chung').textContent='';
+  const d=doc(),thieu=kiem(d);baoLoi(thieu);if(thieu.length)return;
+  const n=$('nutGui');n.disabled=true;n.textContent='Đang gửi…';
+  const {data,error}=await sb.rpc('submit_sheet',{p_form:FORM,p_kind:LOAI,p_zalo:d.zalo,p_answers:d.a,p_bay:$('fBay').value});
+  n.disabled=false;n.textContent='Gửi';
+  if(error||!data){$('l_chung').textContent=window.matKetNoi?loiKetNoi():'Chưa gửi được phiếu. Bạn bấm Gửi lại giúp mình.';return;}
+  if(data.error==='dong'){$('l_chung').textContent='Phiếu đã đóng nên chưa nhận được. Bạn nhắn Tracy nhé.';return;}
+  if(data.error){if(BB.includes(data.error))baoLoi([data.error]);else $('l_chung').textContent=LOI[data.error]||'Chưa gửi được phiếu. Bạn thử lại giúp mình.';return;}
+  if(data.da_co)$('xTieuDe').textContent='Số Zalo này đã nộp phiếu rồi';
+  man('mXong');$('mXong').focus({preventScroll:true});scrollTo(0,0);
+});
+(async()=>{
+  const {data,error}=await sb.rpc('get_sheet',{p_form:FORM,p_kind:LOAI});
+  if(error){window.taiLaiKhiCoMang=true;$('mTai').textContent=window.matKetNoi?loiKetNoi():'Chưa mở được phiếu. Bạn tải lại trang giúp mình.';return;}
+  if(!data){man('mDong');return;}
+  $('buoi').textContent=data.title;$('buoi').hidden=false;man('mForm');
+})();
+</script>
+</body></html>
