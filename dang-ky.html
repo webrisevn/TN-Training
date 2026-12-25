@@ -79,7 +79,9 @@ const SUPABASE_URL="https://cunekfbevuenyxkygvlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_b3yrW3nEzamaw32Zf2PUVg_d_H9J1lX";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:window.fetchCoBao}});
 kiemKetNoi(SUPABASE_URL,SUPABASE_KEY);
-const FORM=new URL(location.href).searchParams.get('f')||'so-3-bao-gia';
+const thamSo=new URL(location.href).searchParams, FORM=thamSo.get('f')||'so-3-bao-gia';
+// Người học đến từ bài nào: ?nguon=blog-ai-agent. Mã sai dạng thì máy chủ để trống, không cản đăng ký.
+const NGUON=(thamSo.get('nguon')||'').slice(0,100);
 const $=id=>document.getElementById(id);
 const LOI={
   ten:'Bạn nhập họ tên giúp mình.',
@@ -94,7 +96,7 @@ function chuanSo(s){let d=s.replace(/\D/g,'');if(d.startsWith('84')&&d.length>=1
 function docForm(){return {p_form:FORM,p_name:$('fTen').value.trim(),p_zalo:chuanSo($('fZalo').value),
   p_role:(document.querySelector('[name=vt]:checked')||{}).value||null,
   p_slots:[...document.querySelectorAll('[name=kg]:checked')].map(x=>x.value),
-  p_record:$('fGhi').checked,p_news:$('fTin').checked,p_bay:$('fBay').value};}
+  p_record:$('fGhi').checked,p_news:$('fTin').checked,p_bay:$('fBay').value,p_nguon:NGUON};}
 function kiem(d){return [d.p_name.length<2&&'ten',!/^0\d{9}$/.test(d.p_zalo)&&'zalo',!d.p_role&&'vai_tro',
   !d.p_slots.length&&'khung_gio',!d.p_record&&'ghi_hinh'].filter(Boolean);}
 function baoLoi(ds){

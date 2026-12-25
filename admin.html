@@ -2916,6 +2916,8 @@ function exportLearners(){
 const DK_VAITRO={nv_mua_hang:'Nhân viên mua hàng',tn_mua_hang:'Trưởng nhóm mua hàng',phong_khac:'Làm phòng ban khác',sinh_vien:'Sinh viên',moi_di_lam:'Mới đi làm, chưa làm mua hàng'};
 const DK_GIO={toi_thuong:'Tối ngày thường từ 19h30',sang_t7:'Sáng thứ Bảy',chieu_t7:'Chiều thứ Bảy',chu_nhat:'Chủ nhật'};
 const DK_TT={draft:['Nháp','st-draft'],open:['Đang mở','st-published'],closed:['Đã đóng','st-closed']};
+/* Mã nguồn lấy từ ?nguon= trên đường dẫn đăng ký; không có mã thì để trống. */
+const dkNguon=x=>x.source||'Không rõ nguồn';
 const dkMuaHang=x=>x.role==='nv_mua_hang'||x.role==='tn_mua_hang';
 let DK_DOT=[],DK_DS=[],DK_PH=[];
 function dkURL(b){return location.origin+'/dang-ky.html?f='+b.form_slug;}
@@ -2986,14 +2988,21 @@ async function dkLuu(id){
   if(r.error)return toast('Lỗi: '+r.error.message);
   closeModal(); toast('Đã lưu'); renderSignups();
 }
+/* Mỗi nguồn một dòng [nguồn, tất cả, đang làm mua hàng], nhiều người đăng ký nhất đứng trước. */
+function dkDemNguon(ds){
+  return Array.from(new Set(ds.map(dkNguon))).map(function(n){var c=ds.filter(function(x){return dkNguon(x)===n;});return [n,c.length,c.filter(dkMuaHang).length];})
+    .sort(function(a,b){return b[1]-a[1];});
+}
 function dkXem(id){
   var d=dkDot(id), ds=DK_DS.filter(function(x){return x.batch_id===id;});
   var dem=function(m,co){return Object.keys(m).map(function(k){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span>'+m[k]+'</span><b>'+ds.filter(function(x){return co(x,k);}).length+'</b></div>';}).join('');};
   modal('<button class="x" onclick="closeModal()">×</button><h3>'+esc(d.title)+' · đợt '+d.batch_no+'</h3>'
    +'<div class="row" style="font-size:13.5px;margin-bottom:12px"><div><b>Đang là</b>'+dem(DK_VAITRO,function(x,k){return x.role===k;})+'</div>'
    +'<div><b>Khung giờ học được</b>'+dem(DK_GIO,function(x,k){return x.slots.indexOf(k)>=0;})+'</div></div>'
-   +'<div style="overflow:auto;max-height:50vh">'+(ds.length?'<table><thead><tr><th>Họ tên</th><th>Zalo</th><th>Đang là</th><th>Khung giờ</th><th>Nhận tin</th><th>Lúc</th><th></th></tr></thead><tbody>'
-   +ds.map(function(x){return '<tr><td>'+esc(x.full_name)+'</td><td>'+esc(x.zalo)+'</td><td>'+DK_VAITRO[x.role]+'</td><td>'+x.slots.map(function(k){return DK_GIO[k];}).join(', ')+'</td><td>'+(x.consent_news?'Có':'Không')+'</td><td>'+new Date(x.created_at).toLocaleString('vi-VN')+'</td><td><button class="btn btn-danger btn-sm" onclick="dkXoa(\''+x.id+'\',\''+id+'\')">Xóa</button></td></tr>';}).join('')
+   +(ds.length?'<table id="dkNguon" style="margin-bottom:12px"><thead><tr><th>Đến từ</th><th>Tất cả</th><th>Đang làm mua hàng</th></tr></thead><tbody>'
+     +dkDemNguon(ds).map(function(x){return '<tr><td>'+esc(x[0])+'</td><td>'+x[1]+'</td><td>'+x[2]+'</td></tr>';}).join('')+'</tbody></table>':'')
+   +'<div style="overflow:auto;max-height:50vh">'+(ds.length?'<table><thead><tr><th>Họ tên</th><th>Zalo</th><th>Đang là</th><th>Khung giờ</th><th>Nhận tin</th><th>Đến từ</th><th>Lúc</th><th></th></tr></thead><tbody>'
+   +ds.map(function(x){return '<tr><td>'+esc(x.full_name)+'</td><td>'+esc(x.zalo)+'</td><td>'+DK_VAITRO[x.role]+'</td><td>'+x.slots.map(function(k){return DK_GIO[k];}).join(', ')+'</td><td>'+(x.consent_news?'Có':'Không')+'</td><td>'+esc(dkNguon(x))+'</td><td>'+new Date(x.created_at).toLocaleString('vi-VN')+'</td><td><button class="btn btn-danger btn-sm" onclick="dkXoa(\''+x.id+'\',\''+id+'\')">Xóa</button></td></tr>';}).join('')
    +'</tbody></table>':'<div class="empty">Chưa có ai đăng ký.</div>')+'</div>',true);
 }
 async function dkXoa(sid,id){
@@ -3005,17 +3014,19 @@ async function dkXoa(sid,id){
 function dkXuat(id){
   var d=dkDot(id), ds=DK_DS.filter(function(x){return x.batch_id===id;});
   if(!ds.length)return toast('Đợt này chưa có ai đăng ký');
-  var rows=[['STT','Đợt','Họ tên','Số Zalo','Đang là','Tính vào ngưỡng','Khung giờ học được','Đồng ý ghi hình','Muốn nhận tin','Đăng ký lúc']].concat(ds.map(function(x,i){
-    return [i+1,d.batch_no,x.full_name,x.zalo,DK_VAITRO[x.role],dkMuaHang(x)?'Có':'Không',x.slots.map(function(k){return DK_GIO[k];}).join('; '),x.consent_record?'Có':'Không',x.consent_news?'Có':'Không',new Date(x.created_at).toLocaleString('vi-VN')];}));
-  var ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=[5,6,26,14,24,16,44,16,14,20].map(function(w){return {wch:w};});
+  var rows=[['STT','Đợt','Họ tên','Số Zalo','Đang là','Tính vào ngưỡng','Khung giờ học được','Đồng ý ghi hình','Muốn nhận tin','Đến từ','Đăng ký lúc']].concat(ds.map(function(x,i){
+    return [i+1,d.batch_no,x.full_name,x.zalo,DK_VAITRO[x.role],dkMuaHang(x)?'Có':'Không',x.slots.map(function(k){return DK_GIO[k];}).join('; '),x.consent_record?'Có':'Không',x.consent_news?'Có':'Không',dkNguon(x),new Date(x.created_at).toLocaleString('vi-VN')];}));
+  var ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=[5,6,26,14,24,16,44,16,14,24,20].map(function(w){return {wch:w};});
   var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Dot '+d.batch_no);
+  var ng=XLSX.utils.aoa_to_sheet([['Đến từ','Tất cả','Đang làm mua hàng']].concat(dkDemNguon(ds))); ng['!cols']=[{wch:42},{wch:10},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,ng,'Nguon');
   XLSX.writeFile(wb,'DangKy_'+d.form_slug+'_dot'+d.batch_no+'.xlsx');
 }
 function dkQR(id){
   var d=dkDot(id), url=dkURL(d);
   modal('<button class="x" onclick="closeModal()">×</button><h3>Link đăng ký — '+esc(d.title)+'</h3><div class="qrbox"><div id="dkQrHolder"></div>'
    +'<div class="linkbox"><input class="input" id="dkUrl" value="'+esc(url)+'" readonly/><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'dkUrl\').value);toast(\'Đã copy link\')">Copy</button></div>'
-   +'<div class="note">Đường dẫn này dùng chung cho mọi đợt và luôn ghi vào đợt đang mở.</div></div>');
+   +'<div class="note">Đường dẫn này dùng chung cho mọi đợt và luôn ghi vào đợt đang mở. Muốn biết người học đến từ bài nào, thêm <b>&amp;nguon=ten-bai</b> vào cuối (chữ thường không dấu, số, gạch nối, tối đa 40 ký tự).</div></div>');
   var cv=qrCanvas(url,240);cv.style.width='240px';cv.style.height='240px';document.getElementById('dkQrHolder').appendChild(cv);
 }
 /* ---------- PHIẾU ĐẦU VÀO, PHIẾU RA CỬA (Phase 11): ghép với đăng ký theo số Zalo ---------- */
