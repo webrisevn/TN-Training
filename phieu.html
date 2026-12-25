@@ -13,7 +13,7 @@ header p{margin:8px 0 0;color:#d5def2}
 .card{background:#fff;border-radius:16px;margin:14px;padding:20px 18px}
 .o{border:0;padding:0;margin:0 0 22px;min-width:0}
 .o>label:not(.chon),.o>legend{display:block;font-weight:700;color:var(--navy);margin-bottom:8px;padding:0}
-.goi{font-weight:400;color:var(--muted);font-size:14px}
+.goi{font-weight:400;color:var(--muted);font-size:14px}.nho{margin:0}
 input[type=text],input[type=tel],textarea{width:100%;height:50px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;color:inherit;background:#fff}
 .chon{display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
 .chon:has(input:checked){border-color:var(--navy);background:#eef3fc}
@@ -75,26 +75,27 @@ const PHIEU={
   {k:'viec_1',hoi:'Bạn muốn làm việc nào tiếp nhất?',goi:'(chọn 1)',chon:VIEC},
   {k:'viec_2',hoi:'Việc bạn muốn làm tiếp sau đó?',goi:'(chọn một việc khác)',chon:VIEC},
   {k:'viec_khac',hoi:'Việc khác bạn muốn học',goi:'(không bắt buộc)',dai:true},
-  {k:'lien_he',tich:'Tôi đồng ý để Tracy liên hệ về khóa học tiếp theo.',goi:'(không bắt buộc)'}]}
+  {k:'di_tiep',hoi:'Sau buổi này, bạn chọn đi tiếp thế nào?',chon:[['tu_lam','A. Tự làm với Gói học viên và nhóm Zalo'],['module_1','B. Học Module 1 (có hướng dẫn)'],['chua_quyet','Chưa quyết']],nho:'Chọn B chưa phải là đăng ký.'},
+  {k:'lien_he',tich:'Tôi đồng ý để Tracy liên hệ về khóa học tiếp theo.',goi:'(không bắt buộc; tích ô này nếu muốn nhận thông tin Module 1)'}]}
 };
 const P=PHIEU[LOAI], BB=['zalo'].concat(P.cau.filter(c=>c.chon||c.chu||c.thang||c.so).map(c=>c.k));
 const LOI={zalo:'Số Zalo cần đủ 10 số, bắt đầu bằng 0.',diem_bang:'Bạn nhập một số nguyên từ 0 đến 10.',viec_2:'Bạn chọn một việc khác với câu trên.',
   qua_tai:'Đang có quá nhiều người gửi cùng lúc. Bạn thử lại sau ít phút nhé.'};
 const loiCua=k=>LOI[k]||'Bạn chọn một mục.';
 
-function veCau(c,i){
-  const goi=c.goi?' <span class="goi">'+c.goi+'</span>':'', loi='<p class="loi" id="l_'+c.k+'"></p>', so=i+'. ';
+function veCau(c){
+  const goi=c.goi?' <span class="goi">'+c.goi+'</span>':'', loi='<p class="loi" id="l_'+c.k+'"></p>', so=BB.indexOf(c.k)+'. ';
   const o=(v,t)=>'<label class="chon"><input type="radio" name="'+c.k+'" value="'+v+'"><span>'+t+'</span></label>';
   if(c.tich)return '<div class="o"><label class="chon dongy"><input type="checkbox" id="f_'+c.k+'"><span>'+c.tich+goi+'</span></label></div>';
   if(c.so)return '<div class="o" id="o_'+c.k+'"><label for="f_'+c.k+'">'+so+c.hoi+'</label><input class="ngan" type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="f_'+c.k+'" aria-describedby="l_'+c.k+'">'+loi+'</div>';
   if(c.dai)return '<div class="o" id="o_'+c.k+'"><label for="f_'+c.k+'">'+c.hoi+goi+'</label><textarea id="f_'+c.k+'" maxlength="200" rows="2"></textarea></div>';
   const than=c.thang?'<div class="thang">'+[1,2,3,4,5].map(n=>o(n,n)).join('')+'</div><div class="nhan"><span>1: '+c.thang[0]+'</span><span>5: '+c.thang[1]+'</span></div>'
     :c.chu?c.chu.map((t,j)=>o('ABCD'[j],'ABCD'[j]+'. '+t)).join(''):c.chon.map(x=>o(x[0],x[1])).join('');
-  return '<fieldset class="o" id="o_'+c.k+'" aria-describedby="l_'+c.k+'"><legend>'+so+c.hoi+goi+'</legend>'+than+loi+'</fieldset>';
+  return '<fieldset class="o" id="o_'+c.k+'" aria-describedby="l_'+c.k+(c.nho?' n_'+c.k:'')+'"><legend>'+so+c.hoi+goi+'</legend>'+than+(c.nho?'<p class="goi nho" id="n_'+c.k+'">'+c.nho+'</p>':'')+loi+'</fieldset>';
 }
 $('ten').textContent=P.ten;document.title=P.ten+': AI thực chiến dành cho Phòng mua hàng';
 $('cauHoi').innerHTML='<div class="o" id="o_zalo"><label for="f_zalo">Số Zalo <span class="goi">(số bạn đã dùng khi đăng ký)</span></label><input type="tel" id="f_zalo" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="l_zalo"><p class="loi" id="l_zalo"></p></div>'
-  +P.cau.map((c,i)=>veCau(c,i+1)).join('');
+  +P.cau.map(veCau).join('');
 
 function man(id){['mTai','mDong','mForm','mXong'].forEach(x=>$(x).hidden=x!==id);}
 function chuanSo(s){let d=s.replace(/\D/g,'');if(d.startsWith('84')&&d.length>=10)d='0'+d.slice(2);return d;}
